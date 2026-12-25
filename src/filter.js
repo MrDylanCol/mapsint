@@ -80,6 +80,38 @@
     return { photos: matches, undated, untimed };
   }
 
+  const toLocalDate = (milliseconds) => {
+    const date = new Date(milliseconds);
+    return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
+  };
+
+  const isEdited = ({ posted, edited }) => edited !== null && edited !== posted;
+
+  function filterReviews(reviews, { from, to, rating, edited, text, sort }) {
+    const words = normalize(text);
+    let undated = 0;
+
+    const matches = reviews.filter((review) => {
+      if (rating !== 'any' && review.rating !== Number(rating)) return false;
+      if (edited === 'edited' && !isEdited(review)) return false;
+      if (words && !normalize(review.text).includes(words)) return false;
+      if (from === null && to === null) return true;
+      if (review.posted === null) {
+        undated += 1;
+        return false;
+      }
+      const date = toLocalDate(review.posted);
+      return (from === null || date >= from) && (to === null || date <= to);
+    });
+
+    const direction = sort === 'oldest' ? 1 : -1;
+    matches.sort((a, b) => {
+      if (a.posted === null || b.posted === null) return (a.posted === null) - (b.posted === null);
+      return (a.posted - b.posted) * direction;
+    });
+    return { reviews: matches, undated };
+  }
+
   function inputToDate(value) {
     return value ? Number(value.replaceAll('-', '')) : null;
   }
@@ -96,5 +128,7 @@
     return { from: inputToMinutes(timeFrom || '00:00'), to: inputToMinutes(timeTo || '23:59') };
   }
 
-  globalThis.Mapsint = Object.assign(globalThis.Mapsint ?? {}, { dateSource, filterPhotos, inputToDate, timeRange });
+  globalThis.Mapsint = Object.assign(globalThis.Mapsint ?? {}, {
+    dateSource, filterPhotos, filterReviews, isEdited, inputToDate, timeRange,
+  });
 })();

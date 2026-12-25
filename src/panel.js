@@ -1,40 +1,9 @@
 (() => {
+  const { element, select, createShell, createForm, replaceItems } = globalThis.Mapsint.ui;
+
   const STYLES = `
-    :host { all: initial; position: fixed; inset: 0; z-index: 2147483000; pointer-events: none;
-      font: 14px/1.4 Roboto, Arial, sans-serif; color-scheme: light dark;
-      --surface: light-dark(#fff, #202124); --text: light-dark(#202124, #e8eaed);
-      --muted: light-dark(#5f6368, #9aa0a6); --line: light-dark(#dadce0, #3c4043);
-      --accent: light-dark(#0b57d0, #a8c7fa); --on-accent: light-dark(#fff, #062e6f); }
-    :host([hidden]) { display: none; }
-    * { box-sizing: border-box; }
-    [hidden] { display: none !important; }
-    button, input, select { font: inherit; color: inherit; }
-    button { cursor: pointer; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .toggle, .panel { pointer-events: auto; position: absolute; box-shadow: 0 2px 8px #0006; }
-    .toggle { right: 16px; top: 80px; padding: 10px 16px; border: 0; border-radius: 20px;
-      background: var(--accent); color: var(--on-accent); font-weight: 500; }
-    .panel { right: 16px; top: 72px; bottom: 32px; width: min(360px, calc(100vw - 32px)); display: flex;
-      flex-direction: column; border-radius: 12px; overflow: hidden; background: var(--surface); color: var(--text); }
-    header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 4px; }
-    h2 { margin: 0; font-size: 16px; font-weight: 500; }
-    .close { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; font-size: 20px; line-height: 1; }
-    form { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 8px 16px 12px; border-bottom: 1px solid var(--line); }
-    form > * { grid-column: span 3; }
-    form > .third { grid-column: span 2; }
     form > .custom { display: none; }
     form:has(option[value="custom"]:checked) > .custom { display: grid; }
-    label { display: grid; gap: 2px; min-width: 0; font-size: 12px; color: var(--muted); }
-    input, select { width: 100%; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px;
-      background: var(--surface); color: var(--text); font-size: 14px; }
-    .action { height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 17px;
-      background: none; color: var(--accent); font-weight: 500; }
-    .status { padding: 8px 16px; font-size: 12px; color: var(--muted); }
-    .status p { margin: 0; }
-    .status { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .status .export { flex: none; margin: 0; }
-    .action:disabled { opacity: .5; cursor: default; }
-    .status .action { margin-top: 6px; }
     .grid { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0 16px 16px; list-style: none;
       display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; align-content: start; }
     .grid .photo { display: block; color: inherit; text-decoration: none; }
@@ -43,19 +12,7 @@
     .badge { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: #000b; color: #fff; font-size: 11px; }
     .date { margin-top: 4px; font-weight: 500; }
     .lens { display: inline-block; margin-top: 2px; font-size: 12px; color: var(--accent); }
-    .detail { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
-    .detail.doubt { color: light-dark(#9a4a00, #fdc069); }
   `;
-
-  function element(tag, properties = {}, children = []) {
-    const node = Object.assign(document.createElement(tag), properties);
-    node.append(...children);
-    return node;
-  }
-
-  function select(name, options) {
-    return element('select', { name }, options.map(([value, text]) => element('option', { value, textContent: text })));
-  }
 
   const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
@@ -84,14 +41,6 @@
   }
 
   function createPanel({ onToggle, onChange, onLoadMore, onExport, onRetry, onOpenPhoto, photoUrl, lensUrl, dateSource }) {
-    const host = element('div');
-    const root = host.attachShadow({ mode: 'open' });
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(STYLES);
-    root.adoptedStyleSheets = [sheet];
-
-    const toggle = element('button', { type: 'button', className: 'toggle' });
-    const close = element('button', { type: 'button', className: 'close', textContent: '×', ariaLabel: 'Close' });
     const loadMore = element('button', { type: 'button', className: 'action' });
     const retry = element('button', { type: 'button', className: 'action', textContent: 'Try again' });
     const reset = element('button', { type: 'reset', className: 'action', textContent: 'Clear filters' });
@@ -99,7 +48,7 @@
     const summary = element('p', { role: 'status' });
     const notice = element('p');
     const grid = element('ul', { className: 'grid' });
-    const form = element('form', {}, [
+    const form = createForm([
       element('label', {}, ['Date', select('basis', [['taken', 'Taken'], ['uploaded', 'Uploaded']])]),
       element('label', {}, ['Order', select('sort', [['newest', 'Newest first'], ['oldest', 'Oldest first']])]),
       element('label', {}, ['From', element('input', { type: 'date', name: 'from' })]),
@@ -120,37 +69,17 @@
       element('label', { className: 'third' }, ['Contributor', element('input', { type: 'search', name: 'contributor', autocomplete: 'off' })]),
       reset,
       loadMore,
-    ]);
-    const panel = element('section', { className: 'panel', ariaLabel: 'Photo dates', hidden: true }, [
-      element('header', {}, [element('h2', { textContent: 'Photo dates' }), close]),
-      form,
-      element('div', { className: 'status' }, [element('div', {}, [summary, notice, retry]), exportCsv]),
-      grid,
-    ]);
-    root.append(toggle, panel);
-
-    function setOpen(open) {
-      panel.hidden = !open;
-      toggle.hidden = open;
-      (open ? form.elements.from : toggle).focus();
-      onToggle(open);
-    }
-
-    toggle.addEventListener('click', () => setOpen(true));
-    close.addEventListener('click', () => setOpen(false));
-    form.addEventListener('submit', (event) => event.preventDefault());
-    form.addEventListener('input', onChange);
-    form.addEventListener('reset', () => setTimeout(onChange));
+    ], onChange);
+    const { host, toggle, isOpen } = createShell({
+      title: 'Photo dates',
+      styles: STYLES,
+      content: [form, element('div', { className: 'status' }, [element('div', {}, [summary, notice, retry]), exportCsv]), grid],
+      firstField: form.elements.from,
+      onToggle,
+    });
     loadMore.addEventListener('click', onLoadMore);
     retry.addEventListener('click', onRetry);
     exportCsv.addEventListener('click', onExport);
-    // Maps binds global shortcuts, so typing here must not reach the page.
-    for (const type of ['keydown', 'keyup', 'keypress']) {
-      host.addEventListener(type, (event) => {
-        event.stopPropagation();
-        if (type === 'keydown' && event.key === 'Escape') setOpen(false);
-      });
-    }
 
     const cards = new Map();
 
@@ -192,19 +121,17 @@
     return {
       host,
       readForm: () => Object.fromEntries(new FormData(form)),
-      isOpen: () => !panel.hidden,
+      isOpen,
       render({ total, photos, basis, summary: text, notice: noticeText, canRetry, loadingMore, exporting }) {
         toggle.textContent = `Photo dates (${total})`;
-        if (panel.hidden) return;
+        if (!isOpen()) return;
         summary.textContent = text;
         notice.textContent = noticeText;
         retry.hidden = !canRetry;
         loadMore.textContent = loadingMore ? 'Stop loading' : 'Load more photos';
         exportCsv.textContent = exporting ? 'Cancel export' : 'Export CSV';
         exportCsv.disabled = photos.length === 0 && !exporting;
-        const nodes = photos.map((photo) => card(photo, basis));
-        const unchanged = nodes.length === grid.children.length && nodes.every((node, i) => node === grid.children[i]);
-        if (!unchanged) grid.replaceChildren(...nodes);
+        replaceItems(grid, photos.map((photo) => card(photo, basis)));
       },
       clear() {
         cards.clear();

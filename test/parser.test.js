@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/parser.js';
-import { PLACE_ID, listResponse, metaResponse, photoEntry } from './fixtures.js';
+import { PLACE_ID, listResponse, metaResponse, photoEntry, reviewEntry, reviewPayload, rpcResponse } from './fixtures.js';
 
-const { parsePhotoList, parsePhotoMeta, parsePlaceId, buildMetaUrl, defaultMetaTemplate } = globalThis.Mapsint;
+const { parseReviewList, parsePhotoList, parsePhotoMeta, parsePlaceId, buildMetaUrl, defaultMetaTemplate } = globalThis.Mapsint;
 
 test('reads id, upload date, media type and image from the photo list', () => {
   const photos = parsePhotoList(
@@ -64,4 +64,30 @@ test('builds a metadata URL from the place id when Maps has not requested one', 
   assert.match(url, /^https:\/\/www\.google\.com\/maps\/photometa\/v1\?/);
   assert.ok(url.includes('!1e10!2sNEW!2m1!5s0x8e3f99a6c60f7ccd%3A0xc18fcd6091a051ed!'));
   assert.equal(defaultMetaTemplate(''), '');
+});
+
+test('reads the exact dates, rating, text, author and link of each review', () => {
+  const posted = Date.UTC(2026, 7, 5, 23, 24, 25);
+  const edited = Date.UTC(2026, 8, 1, 10, 0, 0);
+  const entries = [reviewEntry({ id: 'R1', posted, edited, rating: 4, text: 'Great\nplace', author: 'Ana' }), reviewEntry({ id: 'R2', posted })];
+  const expected = [
+    { id: 'R1', posted, edited, rating: 4, text: 'Great\nplace', author: 'Ana', url: 'https://www.google.com/maps/reviews/data=!4m8!1sR1' },
+    { id: 'R2', posted, edited: posted, rating: 5, text: '', author: 'Ana', url: 'https://www.google.com/maps/reviews/data=!4m8!1sR2' },
+  ];
+  assert.deepEqual(parseReviewList(rpcResponse('qv9Egd', reviewPayload(entries))), expected);
+  assert.deepEqual(parseReviewList(`)]}'\n${JSON.stringify(reviewPayload(entries))}`), expected);
+});
+
+test('returns no reviews for other or unrecognized responses', () => {
+  assert.deepEqual(parseReviewList(listResponse([photoEntry({ id: 'A', uploaded: [2025, 9, 15] })])), []);
+  assert.deepEqual(parseReviewList(rpcResponse('qv9Egd', reviewPayload(null))), []);
+  assert.deepEqual(parseReviewList('not json'), []);
+});
+
+test('drops links that leave Google Maps and values that are not usable', () => {
+  const entry = reviewEntry({ id: 'R1', posted: 0, url: 'javascript:alert(1)', rating: 9 });
+  entry[0][1][2] = null;
+  entry[0][1][3] = null;
+  const [review] = parseReviewList(rpcResponse('qv9Egd', reviewPayload([entry, null, [null]])));
+  assert.deepEqual(review, { id: 'R1', posted: null, edited: null, rating: null, text: '', author: 'Ana', url: '' });
 });

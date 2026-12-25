@@ -4,7 +4,7 @@
 
 # MAPSINT
 
-Google Maps does not let you search a place's photos by date. This browser extension adds that: find photos by when they were taken or uploaded, by time of day, weekday or month, by media type and by contributor. It also shows where each taken date comes from.
+Google Maps does not let you search a place's photos or reviews by date. This browser extension adds that: filter photos by when they were taken or uploaded, see where each taken date comes from, and filter reviews by their exact date, which Maps shows only as "4 months ago".
 
 ## Install
 
@@ -24,6 +24,8 @@ The extension is not in the browser stores yet, so load it from this folder.
 
 ## Use
 
+### Photos
+
 1. Sign in to Google Maps. Without an account, Maps shows only a few photos.
 2. Open a place and click its main photo.
 3. Click **Photo dates** at the top right. The number is how many photos are loaded.
@@ -31,7 +33,7 @@ The extension is not in the browser stores yet, so load it from this folder.
 5. Set the filters. Click a result to open the photo in Maps, or **Search image** to look for it with Google Lens.
 6. Click **Export CSV** to save the results to a file.
 
-### Filters
+### Photo filters
 
 A photo must match every filter you set. **Clear filters** resets them all.
 
@@ -69,7 +71,24 @@ Google usually gives a taken date, but for some photos it only repeats the uploa
 
 A date from the camera is a clue, not proof: the camera clock can be wrong and image data can be edited.
 
-### Export
+### Reviews
+
+1. Open a place and click its **Reviews** tab.
+2. Click **Review dates** at the top right.
+3. Click **Load more reviews** to load more.
+4. Set the filters. **Open review** shows the review in Maps, and **Export CSV** saves the results.
+
+| Filter | What it does |
+|--------|--------------|
+| **From**, **To** | Date the review was posted, both days included. Either one can be empty |
+| **Order** | Newest or oldest first |
+| **Rating** | One exact number of stars |
+| **Edits** | Only reviews changed after they were posted |
+| **Text contains** | Words in the review, ignoring case and accents |
+
+The panel shows dates in your time zone. Maps keeps only the current text of an edited review, so you cannot see what it said before.
+
+### Export photos
 
 **Export CSV** saves the photos that match the filters, in the order shown. It first loads any missing dates and times, so an empty cell means the value is unknown.
 
@@ -84,9 +103,21 @@ A date from the camera is a clue, not proof: the camera clock can be wrong and i
 
 Contributor names are left out on purpose.
 
+### Export reviews
+
+| Column | Content |
+|--------|---------|
+| `review_url` | Link to the review in Google Maps |
+| `posted_at`, `edited_at` | Exact times in UTC. `edited_at` is empty if the review was never edited |
+| `rating` | 1 to 5 |
+| `text` | Current text. A `'` is added before text that a spreadsheet would run as a formula |
+| `exported_at` | When you exported it, in UTC |
+
+Author names are left out on purpose, but the text can still mention people.
+
 ## Limits
 
-- Filters and exports include only loaded photos.
+- Filters and exports include only loaded photos and reviews.
 - Some photos have no taken date or time. A filter that needs the missing value hides them, and the panel shows how many.
 - Times are what the camera clock showed. Day and night use fixed hours, not the actual sunrise and sunset.
 - The data comes from undocumented Google Maps responses. If Google changes them, the extension can stop working until it is updated.
@@ -101,20 +132,22 @@ The extension sends requests only to Google. It has no servers or analytics, and
 2. The extension requests each photo's details from Google Maps to get the taken date and contributor.
 3. It downloads a small thumbnail of each photo, usually about 3 KB, and reads the capture time stored inside (EXIF).
 4. It filters and sorts the photos in the open tab.
+5. Reviews work like step 1. Their exact dates come in the same response, so they need no extra requests.
 
 Steps 2 and 3 run a few requests at a time and stop at the first failure. **Try again** resumes them.
 
 | File | Responsibility |
 |------|----------------|
-| `src/page-hook.js` | Copies the photo responses Maps receives, without changing them |
+| `src/page-hook.js` | Copies the photo and review responses Maps receives, without changing them |
 | `src/parser.js` | Translates Google's format. If Google changes it, fix it here |
 | `src/exif.js` | Reads the capture time from a thumbnail |
 | `src/filter.js` | Filters and sorts |
-| `src/export.js` | Creates the CSV file |
+| `src/export.js` | Creates the CSV files |
 | `src/meta-loader.js` | Queues the requests for details and thumbnails |
-| `src/maps-gallery.js` | Opens photos and scrolls the Maps gallery |
-| `src/panel.js` | Interface |
-| `src/content.js` | Connects the parts |
+| `src/maps-gallery.js` | Opens photos and scrolls the gallery and the review list |
+| `src/ui.js` | Interface parts shared by both panels |
+| `src/panel.js`, `src/content.js` | Photo panel, and the code that connects its parts |
+| `src/reviews-panel.js`, `src/reviews.js` | The same for reviews |
 
 ## Development
 

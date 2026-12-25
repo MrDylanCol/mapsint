@@ -1,3 +1,4 @@
+// Connects the parts that filter the photos of a place.
 (() => {
   const app = globalThis.Mapsint;
   const photos = new Map();
@@ -139,9 +140,7 @@
     if (list.length === 0) return;
     const exportedAt = new Date();
     const csv = app.toCsv(list, { photoUrl: app.gallery.photoUrl, exportedAt });
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    Object.assign(document.createElement('a'), { href: url, download: app.exportFileName(exportedAt) }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    app.downloadCsv(csv, app.exportFileName('photos', exportedAt));
   }
 
   function update() {
@@ -200,6 +199,8 @@
     setTimeout(render, 100);
   }
 
+  app.isPhotoPanelShown = () => !panel.host.hidden;
+
   window.addEventListener('message', (event) => {
     if (event.source !== window || event.data?.source !== 'mapsint') return;
     if (event.data.kind === 'list') addPhotos(event.data);
@@ -207,7 +208,6 @@
   });
 
   document.addEventListener('DOMContentLoaded', () => {
-    panel.host.hidden = true;
     document.documentElement.append(panel.host);
     // Maps navigates without reloading, so the button follows the gallery.
     setInterval(() => {

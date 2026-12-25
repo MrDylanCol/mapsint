@@ -1,10 +1,11 @@
-// Interacts with the photo gallery rendered by Google Maps.
+// Interacts with the photo gallery and the review list rendered by Google Maps.
 (() => {
   const TILE = '[data-photo-index]';
+  const REVIEW = '[data-review-id]';
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  function findScroller() {
-    let element = document.querySelector(TILE)?.parentElement;
+  function findScroller(item) {
+    let element = document.querySelector(item)?.parentElement;
     while (element) {
       if (/auto|scroll/.test(getComputedStyle(element).overflowY)) return element;
       element = element.parentElement;
@@ -23,11 +24,11 @@
     return false;
   }
 
-  // Scrolls so Maps requests more photos, until `count` stops growing.
-  async function loadMore({ count, isCancelled }) {
+  // Scrolls so Maps requests more items, until `count` stops growing.
+  async function loadMore({ item = TILE, count, isCancelled }) {
     let idleRounds = 0;
     while (idleRounds < 3 && !isCancelled()) {
-      const scroller = findScroller();
+      const scroller = findScroller(item);
       if (!scroller) return;
       const before = count();
       scroller.scrollTop = scroller.scrollHeight;
@@ -45,7 +46,10 @@
 
   const lensUrl = ({ image }) => `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(`${image}=s1600`)}`;
 
+  const isShown = (selector) => document.querySelector(selector) !== null;
+
   globalThis.Mapsint = Object.assign(globalThis.Mapsint ?? {}, {
-    gallery: { isOpen: () => document.querySelector(TILE) !== null, openInGallery, loadMore, photoUrl, lensUrl },
+    gallery: { isOpen: () => isShown(TILE), openInGallery, loadMore, photoUrl, lensUrl },
+    reviewList: { isOpen: () => isShown(REVIEW), loadMore: (options) => loadMore({ item: REVIEW, ...options }) },
   });
 })();
