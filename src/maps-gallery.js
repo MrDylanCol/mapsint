@@ -25,16 +25,22 @@
     return false;
   }
 
-  // Scrolls so Maps requests more items, until `count` stops growing.
+  // Scrolls so Maps requests more items. Gives up after three attempts in a row
+  // without new ones, because a slow response looks the same as the end of the list.
   async function loadMore({ item = TILE, count, isCancelled }) {
-    let idleRounds = 0;
-    while (idleRounds < 3 && !isCancelled()) {
+    let failedAttempts = 0;
+    while (failedAttempts < 3 && !isCancelled()) {
       const scroller = findScroller(item);
       if (!scroller) return;
       const before = count();
+      // Maps reacts to movement, and there is none if the list is already at the end.
+      scroller.scrollTop -= scroller.clientHeight;
+      await wait(200);
       scroller.scrollTop = scroller.scrollHeight;
-      await wait(1200);
-      idleRounds = count() > before ? 0 : idleRounds + 1;
+      for (let waited = 0; waited < 6000 && count() <= before && !isCancelled(); waited += 300) await wait(300);
+      failedAttempts = count() > before ? 0 : failedAttempts + 1;
+      // The response arrives before Maps adds the items to the list.
+      await wait(800);
     }
   }
 
