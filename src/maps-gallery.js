@@ -1,7 +1,8 @@
 // Interacts with the photo gallery and the review list rendered by Google Maps.
 (() => {
-  const TILE = '[data-photo-index]';
   const REVIEW = '[data-review-id]';
+  // Photos inside reviews carry the same attribute but are not part of the gallery.
+  const TILE = `[data-photo-index]:not(${REVIEW} *)`;
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   function findScroller(item) {
