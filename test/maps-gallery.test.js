@@ -16,3 +16,10 @@ test('links to a photo and to a video in the flat viewer', () => {
 test('links to a 360 photo in the panorama viewer', () => {
   assert.ok(link({ panorama: true }).startsWith('https://www.google.com/maps/@4.6,-74.07,3a,75y,90t/data=!3m8!1e1!3m6!1sA!2e10!3e11!6s'));
 });
+
+test('builds a Google Lens search for the photo at a useful size', () => {
+  assert.equal(
+    gallery.lensUrl({ image: 'https://lh3.googleusercontent.com/gps-cs-s/A' }),
+    'https://lens.google.com/uploadbyurl?url=https%3A%2F%2Flh3.googleusercontent.com%2Fgps-cs-s%2FA%3Ds1600',
+  );
+});

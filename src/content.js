@@ -61,6 +61,8 @@
     },
     onOpenPhoto: app.gallery.openInGallery,
     photoUrl: app.gallery.photoUrl,
+    lensUrl: app.gallery.lensUrl,
+    dateSource: app.dateSource,
   });
 
   function applyMeta(id, meta) {
@@ -145,9 +147,11 @@
   function update() {
     const form = panel.readForm();
     const needsMeta =
-      form.basis === 'taken' || form.contributor.trim() !== '' || form.weekday !== 'any' || form.month !== 'any';
+      form.basis === 'taken' || form.contributor.trim() !== '' || form.weekday !== 'any' || form.month !== 'any' ||
+      form.source !== 'any';
     if (panel.isOpen() && needsMeta) requestMeta([...photos.values()]);
-    if (panel.isOpen() && app.timeRange(form)) requestTimes([...photos.values()]);
+    // Every card shows where its date comes from, which needs the time.
+    if (panel.isOpen()) requestTimes([...photos.values()]);
     scheduleRender();
   }
 

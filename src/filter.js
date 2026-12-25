@@ -9,9 +9,28 @@
   const inTimeRange = (time, { from, to }) =>
     from <= to ? time >= from && time <= to : time >= from || time <= to;
 
+  const toDay = (date) => Date.UTC(Math.floor(date / 10000), (Math.floor(date / 100) % 100) - 1, date % 100) / 86400000;
+
+  // Google usually gives a taken date, but often it only repeats the upload date.
+  // The time comes from the camera data in the image, so it tells them apart.
+  // undefined: still loading. null: no taken date.
+  function dateSource({ taken, uploaded, time }) {
+    if (taken === null) return null;
+    if (taken === undefined || time === undefined) return undefined;
+    // Each date can be in a different time zone, so one day later is possible.
+    if (uploaded && toDay(taken) - toDay(uploaded) > 1) return 'after_upload';
+    if (time !== null) return 'camera';
+    return taken === uploaded ? 'probably_upload' : 'unconfirmed';
+  }
+
+  function matchesSource(photo, source) {
+    const actual = dateSource(photo);
+    return source === 'camera' ? actual === 'camera' : actual !== undefined && actual !== 'camera';
+  }
+
   function matchesWeekday(date, weekday) {
     if (weekday === 'any') return true;
-    const day = new Date(Date.UTC(Math.floor(date / 10000), (Math.floor(date / 100) % 100) - 1, date % 100)).getUTCDay();
+    const day = new Date(toDay(date) * 86400000).getUTCDay();
     const isWeekend = day === 0 || day === 6;
     if (weekday === 'weekend') return isWeekend;
     if (weekday === 'weekdays') return !isWeekend;
@@ -22,11 +41,11 @@
 
   function filterPhotos(
     photos,
-    { basis, from, to, type, contributor, sort, time = null, weekday = 'any', month = 'any' },
+    { basis, from, to, type, contributor, sort, time = null, weekday = 'any', month = 'any', source = 'any' },
   ) {
     const name = normalize(contributor);
     const hasRange = from !== null || to !== null;
-    const hasTakenDay = weekday !== 'any' || month !== 'any';
+    const needsTaken = weekday !== 'any' || month !== 'any' || source !== 'any';
     let undated = 0;
     let untimed = 0;
 
@@ -35,12 +54,13 @@
       if (name && !normalize(photo.contributor).includes(name)) return false;
       const date = photo[basis] ?? null;
       const taken = photo.taken ?? null;
-      if ((hasRange && date === null) || (hasTakenDay && taken === null)) {
+      if ((hasRange && date === null) || (needsTaken && taken === null)) {
         undated += 1;
         return false;
       }
       if (hasRange && ((from !== null && date < from) || (to !== null && date > to))) return false;
-      if (hasTakenDay && !(matchesWeekday(taken, weekday) && matchesMonth(taken, month))) return false;
+      if (needsTaken && !(matchesWeekday(taken, weekday) && matchesMonth(taken, month))) return false;
+      if (source !== 'any' && !matchesSource(photo, source)) return false;
       if (time === null) return true;
       const captured = photo.time ?? null;
       if (captured === null) {
@@ -76,5 +96,5 @@
     return { from: inputToMinutes(timeFrom || '00:00'), to: inputToMinutes(timeTo || '23:59') };
   }
 
-  globalThis.Mapsint = Object.assign(globalThis.Mapsint ?? {}, { filterPhotos, inputToDate, timeRange });
+  globalThis.Mapsint = Object.assign(globalThis.Mapsint ?? {}, { dateSource, filterPhotos, inputToDate, timeRange });
 })();

@@ -4,7 +4,7 @@
 
 # MAPSINT
 
-Google Maps does not let you search a place's photos by date. This browser extension adds that: find photos by when they were taken or uploaded, by time of day, weekday or month, by media type and by contributor.
+Google Maps does not let you search a place's photos by date. This browser extension adds that: find photos by when they were taken or uploaded, by time of day, weekday or month, by media type and by contributor. It also shows where each taken date comes from.
 
 ## Install
 
@@ -28,7 +28,7 @@ The extension is not in the browser stores yet, so load it from this folder.
 2. Open a place and click its main photo.
 3. Click **Photo dates** at the top right. The number is how many photos are loaded.
 4. Click **Load more photos** to load the rest of the gallery.
-5. Set the filters. Click a result to open the photo in Maps.
+5. Set the filters. Click a result to open the photo in Maps, or **Search image** to look for it with Google Lens.
 6. Click **Export CSV** to save the results to a file.
 
 ### Filters
@@ -43,6 +43,7 @@ A photo must match every filter you set. **Clear filters** resets them all.
 | **Time taken** | Day (6:00–17:59), night (18:00–5:59) or custom hours, which can cross midnight |
 | **Day taken** | Weekdays, weekend or one day of the week |
 | **Month taken** | One month, in any year |
+| **Date source** | Camera, or doubtful. See [Can I trust the date?](#can-i-trust-the-date) |
 | **Type** | Photos or videos |
 | **Contributor** | Part of the name, ignoring case and accents |
 
@@ -55,6 +56,19 @@ A photo must match every filter you set. **Clear filters** resets them all.
 | What a park looks like in October | **Month taken**: October |
 | Whether a restaurant changed recently | **Date**: Taken. **From**: a recent date |
 
+### Can I trust the date?
+
+Google usually gives a taken date, but for some photos it only repeats the upload date. MAPSINT compares it with the data stored in the image and shows the result on each photo:
+
+| Label | CSV value | Meaning |
+|-------|-----------|---------|
+| Date from the camera | `camera` | The image holds a capture time |
+| Probably the upload date | `probably_upload` | No capture time, and both dates are the same |
+| Date not confirmed | `unconfirmed` | No capture time, but Google gives a different taken date |
+| Later than the upload date | `after_upload` | Taken more than a day after it was uploaded, which is impossible |
+
+A date from the camera is a clue, not proof: the camera clock can be wrong and image data can be edited.
+
 ### Export
 
 **Export CSV** saves the photos that match the filters, in the order shown. It first loads any missing dates and times, so an empty cell means the value is unknown.
@@ -66,6 +80,7 @@ A photo must match every filter you set. **Clear filters** resets them all.
 | `uploaded_date` | When it was uploaded |
 | `latitude`, `longitude` | Location that Google Maps gives for the photo. It is often the place's, not the exact spot |
 | `exported_at` | When you exported it, in UTC |
+| `date_source` | Where the taken date comes from, as in the table above |
 
 Contributor names are left out on purpose.
 
@@ -73,7 +88,6 @@ Contributor names are left out on purpose.
 
 - Filters and exports include only loaded photos.
 - Some photos have no taken date or time. A filter that needs the missing value hides them, and the panel shows how many.
-- A taken date without a time is less reliable. It is often the same as the upload date, probably because Google has no capture date for the photo.
 - Times are what the camera clock showed. Day and night use fixed hours, not the actual sunrise and sunset.
 - The data comes from undocumented Google Maps responses. If Google changes them, the extension can stop working until it is updated.
 
@@ -85,7 +99,7 @@ The extension sends requests only to Google. It has no servers or analytics, and
 
 1. Maps requests the photo list, and the extension reads a copy of the response. The list includes upload dates.
 2. The extension requests each photo's details from Google Maps to get the taken date and contributor.
-3. When you filter by time or export, it downloads a small thumbnail of each photo, usually about 3 KB, and reads the capture time stored inside (EXIF).
+3. It downloads a small thumbnail of each photo, usually about 3 KB, and reads the capture time stored inside (EXIF).
 4. It filters and sorts the photos in the open tab.
 
 Steps 2 and 3 run a few requests at a time and stop at the first failure. **Try again** resumes them.

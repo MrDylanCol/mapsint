@@ -37,12 +37,14 @@
     .status .action { margin-top: 6px; }
     .grid { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0 16px 16px; list-style: none;
       display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; align-content: start; }
-    .grid a { display: block; color: inherit; text-decoration: none; }
+    .grid .photo { display: block; color: inherit; text-decoration: none; }
     .thumb { position: relative; }
     .thumb img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--line); }
     .badge { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: #000b; color: #fff; font-size: 11px; }
     .date { margin-top: 4px; font-weight: 500; }
+    .lens { display: inline-block; margin-top: 2px; font-size: 12px; color: var(--accent); }
     .detail { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+    .detail.doubt { color: light-dark(#9a4a00, #fdc069); }
   `;
 
   function element(tag, properties = {}, children = []) {
@@ -60,6 +62,13 @@
     'October', 'November', 'December'];
   const TIMES = [['any', 'Any'], ['day', 'Day'], ['night', 'Night'], ['custom', 'Custom']];
 
+  const SOURCES = {
+    camera: 'Date from the camera',
+    probably_upload: 'Probably the upload date',
+    unconfirmed: 'Date not confirmed',
+    after_upload: 'Later than the upload date',
+  };
+
   const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
   const formatTime = (minutes) => timeFormat.format(new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60));
 
@@ -74,7 +83,7 @@
     return date === null ? `${label}: unknown` : `${label}: ${formatDate(date)}`;
   }
 
-  function createPanel({ onToggle, onChange, onLoadMore, onExport, onRetry, onOpenPhoto, photoUrl }) {
+  function createPanel({ onToggle, onChange, onLoadMore, onExport, onRetry, onOpenPhoto, photoUrl, lensUrl, dateSource }) {
     const host = element('div');
     const root = host.attachShadow({ mode: 'open' });
     const sheet = new CSSStyleSheet();
@@ -104,8 +113,11 @@
       ])]),
       element('label', { className: 'custom' }, ['From time', element('input', { type: 'time', name: 'timeFrom' })]),
       element('label', { className: 'custom' }, ['To time', element('input', { type: 'time', name: 'timeTo' })]),
-      element('label', {}, ['Type', select('type', [['all', 'All'], ['photo', 'Photos'], ['video', 'Videos']])]),
-      element('label', {}, ['Contributor', element('input', { type: 'search', name: 'contributor', autocomplete: 'off' })]),
+      element('label', { className: 'third', title: 'Doubtful dates do not come from the camera, or are later than the upload.' }, [
+        'Date source', select('source', [['any', 'Any'], ['camera', 'Camera'], ['doubtful', 'Doubtful']]),
+      ]),
+      element('label', { className: 'third' }, ['Type', select('type', [['all', 'All'], ['photo', 'Photos'], ['video', 'Videos']])]),
+      element('label', { className: 'third' }, ['Contributor', element('input', { type: 'search', name: 'contributor', autocomplete: 'off' })]),
       reset,
       loadMore,
     ]);
@@ -147,17 +159,22 @@
       if (!entry) {
         const date = element('div', { className: 'date' });
         const other = element('div', { className: 'detail' });
+        const source = element('div', { className: 'detail' });
         const contributor = element('div', { className: 'detail' });
         const thumb = element('div', { className: 'thumb' }, [
           element('img', { src: `${photo.image}=w320-h320-n-k-no`, loading: 'lazy', alt: '' }),
         ]);
         if (photo.type === 'video') thumb.append(element('span', { className: 'badge', textContent: 'Video' }));
-        const link = element('a', { href: photoUrl(photo), target: '_blank', rel: 'noopener' }, [thumb, date, other, contributor]);
+        const link = element('a', { className: 'photo', href: photoUrl(photo), target: '_blank', rel: 'noopener' }, [thumb, date, other, source, contributor]);
+        const lens = element('a', {
+          className: 'lens', href: lensUrl(photo), target: '_blank', rel: 'noopener noreferrer', textContent: 'Search image',
+          title: 'Search this image with Google Lens',
+        });
         link.addEventListener('click', (event) => {
           if (event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (onOpenPhoto(photo)) event.preventDefault();
         });
-        entry = { node: element('li', {}, [link]), date, other, contributor };
+        entry = { node: element('li', {}, [link, lens]), date, other, source, contributor };
         cards.set(photo.id, entry);
       }
       const time = Number.isInteger(photo.time) ? `, ${formatTime(photo.time)}` : '';
@@ -165,6 +182,9 @@
       const uploaded = describeDate('Uploaded', photo.uploaded);
       entry.date.textContent = basis === 'taken' ? taken : uploaded;
       entry.other.textContent = basis === 'taken' ? uploaded : taken;
+      const origin = dateSource(photo);
+      entry.source.textContent = SOURCES[origin] ?? '';
+      entry.source.classList.toggle('doubt', Boolean(origin) && origin !== 'camera');
       entry.contributor.textContent = photo.contributor;
       return entry.node;
     }

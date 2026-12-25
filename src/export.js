@@ -1,7 +1,7 @@
 // Turns the photos on screen into a CSV file. Contributor names stay out: the
 // file documents a place, not the people who photographed it.
 (() => {
-  const COLUMNS = ['photo_url', 'taken_date', 'taken_time', 'uploaded_date', 'latitude', 'longitude', 'exported_at'];
+  const COLUMNS = ['photo_url', 'taken_date', 'taken_time', 'uploaded_date', 'latitude', 'longitude', 'exported_at', 'date_source'];
 
   const pad = (number) => String(number).padStart(2, '0');
   const isoDate = (date) =>
@@ -23,6 +23,7 @@
       photo.lat,
       photo.lng,
       timestamp(exportedAt),
+      globalThis.Mapsint.dateSource(photo),
     ]);
     return [COLUMNS, ...rows].map((row) => `${row.map(cell).join(',')}\r\n`).join('');
   }
