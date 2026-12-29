@@ -8,19 +8,17 @@ Google Maps does not let you search a place's photos or reviews by date. This br
 
 ## Install
 
-The extension is not in the browser stores yet, so load it from this folder.
+**Firefox 140 or later**
+
+Install it from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/mapsint/), then reload any open Google Maps tab. New versions reach the store after Mozilla publishes them, so it can be behind this repository.
 
 **Chrome, Chromium and similar browsers**
+
+MAPSINT is not in the Chrome Web Store yet, so load it from this folder.
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and select this folder.
 3. Reload any Google Maps tab that was already open.
-
-**Firefox 140 or later**
-
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on** and select `manifest.json`.
-3. Reload any open Google Maps tab. Firefox removes the add-on when it restarts.
 
 ## Use
 
@@ -151,7 +149,7 @@ Steps 2 and 3 run a few requests at a time and stop at the first failure. **Try 
 
 ## Development
 
-There is no build step or dependency to install. After changing the code, reload the extension and then the Google Maps tab.
+There is no build step or dependency to install. After changing the code, reload the extension and then the Google Maps tab. To test it in Firefox, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select `manifest.json`. Firefox removes it when it restarts.
 
 ```bash
 npm test         # unit tests, needs Node.js
