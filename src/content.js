@@ -1,4 +1,3 @@
-// Connects the parts that filter the photos of a place.
 (() => {
   const app = globalThis.Mapsint;
   const photos = new Map();
@@ -62,8 +61,6 @@
     },
     onOpenPhoto: app.gallery.openInGallery,
     photoUrl: app.gallery.photoUrl,
-    lensUrl: app.gallery.lensUrl,
-    dateSource: app.dateSource,
   });
 
   function applyMeta(id, meta) {
@@ -140,17 +137,17 @@
     if (list.length === 0) return;
     const exportedAt = new Date();
     const csv = app.toCsv(list, { photoUrl: app.gallery.photoUrl, exportedAt });
-    app.downloadCsv(csv, app.exportFileName('photos', exportedAt));
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    Object.assign(document.createElement('a'), { href: url, download: app.exportFileName(exportedAt) }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
   function update() {
     const form = panel.readForm();
     const needsMeta =
-      form.basis === 'taken' || form.contributor.trim() !== '' || form.weekday !== 'any' || form.month !== 'any' ||
-      form.source !== 'any';
+      form.basis === 'taken' || form.contributor.trim() !== '' || form.weekday !== 'any' || form.month !== 'any';
     if (panel.isOpen() && needsMeta) requestMeta([...photos.values()]);
-    // Every card shows where its date comes from, which needs the time.
-    if (panel.isOpen()) requestTimes([...photos.values()]);
+    if (panel.isOpen() && app.timeRange(form)) requestTimes([...photos.values()]);
     scheduleRender();
   }
 
@@ -199,8 +196,6 @@
     setTimeout(render, 100);
   }
 
-  app.isPhotoPanelShown = () => !panel.host.hidden;
-
   window.addEventListener('message', (event) => {
     if (event.source !== window || event.data?.source !== 'mapsint') return;
     if (event.data.kind === 'list') addPhotos(event.data);
@@ -208,6 +203,7 @@
   });
 
   document.addEventListener('DOMContentLoaded', () => {
+    panel.host.hidden = true;
     document.documentElement.append(panel.host);
     // Maps navigates without reloading, so the button follows the gallery.
     setInterval(() => {

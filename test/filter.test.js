@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/filter.js';
 
-const { dateSource, filterPhotos, inputToDate, timeRange } = globalThis.Mapsint;
+const { filterPhotos, inputToDate, timeRange } = globalThis.Mapsint;
 
 const photos = [
   { id: 'old', type: 'photo', taken: 20190627, uploaded: 20250101, contributor: 'Ana Pérez' },
@@ -79,46 +79,4 @@ test('filters by weekday and month of the taken date', () => {
   assert.deepEqual(runMoments({ weekday: 'weekdays' }).ids, ['friday', 'untimed', 'monday']);
   assert.deepEqual(runMoments({ month: '7' }).ids, ['untimed', 'monday']);
   assert.deepEqual(runMoments({ month: '3', basis: 'uploaded' }).ids, []);
-});
-
-test('tells where the taken date comes from', () => {
-  const source = (taken, uploaded, minutes) => dateSource({ taken, uploaded, time: minutes });
-  assert.equal(source(20250303, 20250312, 797), 'camera');
-  assert.equal(source(20250312, 20250312, 797), 'camera');
-  assert.equal(source(20250312, 20250312, null), 'probably_upload');
-  assert.equal(source(20220809, 20230223, null), 'unconfirmed');
-  assert.equal(source(20250303, null, 797), 'camera');
-  assert.equal(source(20250303, null, null), 'unconfirmed');
-});
-
-test('flags a taken date later than the upload, allowing a day for time zones', () => {
-  const source = (taken, uploaded, minutes) => dateSource({ taken, uploaded, time: minutes });
-  assert.equal(source(20250301, 20250228, 60), 'camera');
-  assert.equal(source(20250302, 20250228, 60), 'after_upload');
-  assert.equal(source(20250302, 20250228, null), 'after_upload');
-});
-
-test('does not judge a date that is missing or still loading', () => {
-  assert.equal(dateSource({ taken: null, uploaded: 20250312, time: 797 }), null);
-  assert.equal(dateSource({ taken: undefined, uploaded: 20250312, time: 797 }), undefined);
-  assert.equal(dateSource({ taken: 20250303, uploaded: 20250312, time: undefined }), undefined);
-});
-
-test('filters by date source and counts the photos without a taken date', () => {
-  const base = { type: 'photo', contributor: '', uploaded: 20250312 };
-  const list = [
-    { ...base, id: 'camera', taken: 20250303, time: 797 },
-    { ...base, id: 'upload', taken: 20250312, time: null },
-    { ...base, id: 'unconfirmed', taken: 20250301, time: null },
-    { ...base, id: 'late', taken: 20250401, time: 797 },
-    { ...base, id: 'loading', taken: 20250303, time: undefined },
-    { ...base, id: 'undated', taken: null, time: null },
-  ];
-  const by = (source) => {
-    const result = filterPhotos(list, { basis: 'taken', from: null, to: null, type: 'all', contributor: '', sort: 'oldest', source });
-    return { ids: result.photos.map((photo) => photo.id), undated: result.undated };
-  };
-  assert.deepEqual(by('camera'), { ids: ['camera'], undated: 1 });
-  assert.deepEqual(by('doubtful'), { ids: ['unconfirmed', 'upload', 'late'], undated: 1 });
-  assert.equal(by('any').ids.length, 6);
 });

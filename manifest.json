@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "MAPSINT",
-  "version": "0.4.0",
-  "description": "Filter the photos and reviews of a Google Maps place by date, time of day, rating and more.",
+  "version": "0.2.0",
+  "description": "Filter the photos of a Google Maps place by date taken or uploaded, time of day, weekday and month.",
   "minimum_chrome_version": "111",
   "icons": {
     "16": "icons/icon-16.png",
@@ -42,11 +42,8 @@
         "src/export.js",
         "src/meta-loader.js",
         "src/maps-gallery.js",
-        "src/ui.js",
         "src/panel.js",
-        "src/content.js",
-        "src/reviews-panel.js",
-        "src/reviews.js"
+        "src/content.js"
       ],
       "run_at": "document_start"
     }

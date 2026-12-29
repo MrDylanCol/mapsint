@@ -6,10 +6,6 @@ const messages = [];
 const received = [];
 
 globalThis.XMLHttpRequest = class {
-  responseType = '';
-  addEventListener(type, listener) {
-    this[type] = listener;
-  }
   open() {}
 };
 globalThis.window = {
@@ -48,24 +44,4 @@ test('forwards the body of a list request sent as options', async () => {
 test('ignores unrelated requests', async () => {
   assert.equal(await send('https://www.google.com/maps/other'), 'photos');
   assert.deepEqual(messages, []);
-});
-
-test('forwards review requests with the text that identifies the place', async () => {
-  const url = 'https://www.google.com/maps/_/MapsWizUi/data/batchexecute?rpcids=qv9Egd';
-  await send(new Request(url, { method: 'POST', body: 'f.req=place' }));
-  assert.deepEqual(messages, [{ source: 'mapsint', kind: 'reviews', text: 'photos', body: 'f.req=place' }]);
-  const older = 'https://www.google.com/maps/rpc/listugcposts?pb=!1s0x1%3A0x2';
-  await send(older);
-  assert.deepEqual(messages, [{ source: 'mapsint', kind: 'reviews', text: 'photos', body: older }]);
-});
-
-test('forwards reviews requested with XMLHttpRequest', () => {
-  messages.length = 0;
-  const request = new XMLHttpRequest();
-  request.open('GET', '/maps/rpc/listugcposts?pb=1');
-  request.responseText = 'reviews';
-  request.load();
-  assert.deepEqual(messages, [
-    { source: 'mapsint', kind: 'reviews', text: 'reviews', body: 'https://www.google.com/maps/rpc/listugcposts?pb=1' },
-  ]);
 });

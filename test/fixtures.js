@@ -20,26 +20,11 @@ export function photoEntry({ id, uploaded, video = false, panorama = false }) {
   return entry;
 }
 
-export function rpcResponse(rpc, value) {
-  const payload = JSON.stringify(value);
-  const envelope = JSON.stringify([['wrb.fr', rpc, payload, null, null, null, 'generic'], ['di', 65]]);
+export function listResponse(entries) {
+  const payload = JSON.stringify([entries, 201, null, 'token']);
+  const envelope = JSON.stringify([['wrb.fr', 'hspqX', payload, null, null, null, 'generic'], ['di', 65]]);
   return `)]}'\n\n${envelope.length}\n${envelope}\n26\n[["e",4,null,null,1061]]\n`;
 }
-
-export const listResponse = (entries) => rpcResponse('hspqX', [entries, 201, null, 'token']);
-
-// Times are in milliseconds here and in microseconds in the response.
-export function reviewEntry({ id, posted, edited = posted, rating = 5, text, author = 'Ana', url }) {
-  const details = [`0x0:${id}`, null, posted * 1000, edited * 1000, [null, null, null, null, null, [author]], null, 'a month ago'];
-  const content = new Array(16).fill(null);
-  content[0] = [rating];
-  content[14] = ['en'];
-  if (text !== undefined) content[15] = [[text, null, [0, 10]]];
-  const link = [null, null, 10, [url ?? `https://www.google.com/maps/reviews/data=!4m8!1s${id}`]];
-  return [[id, details, content, null, link]];
-}
-
-export const reviewPayload = (entries) => [null, null, entries, null, null, true];
 
 export function metaResponse({ id, taken, uploaded, contributor }) {
   const details = [2, 1, null, null, null, null, null, taken, uploaded];

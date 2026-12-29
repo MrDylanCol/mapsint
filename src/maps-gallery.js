@@ -1,12 +1,10 @@
-// Interacts with the photo gallery and the review list rendered by Google Maps.
+// Interacts with the photo gallery rendered by Google Maps.
 (() => {
-  const REVIEW = '[data-review-id]';
-  // Photos inside reviews carry the same attribute but are not part of the gallery.
-  const TILE = `[data-photo-index]:not(${REVIEW} *)`;
+  const TILE = '[data-photo-index]';
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  function findScroller(item) {
-    let element = document.querySelector(item)?.parentElement;
+  function findScroller() {
+    let element = document.querySelector(TILE)?.parentElement;
     while (element) {
       if (/auto|scroll/.test(getComputedStyle(element).overflowY)) return element;
       element = element.parentElement;
@@ -25,22 +23,16 @@
     return false;
   }
 
-  // Scrolls so Maps requests more items. Gives up after three attempts in a row
-  // without new ones, because a slow response looks the same as the end of the list.
-  async function loadMore({ item = TILE, count, isCancelled }) {
-    let failedAttempts = 0;
-    while (failedAttempts < 3 && !isCancelled()) {
-      const scroller = findScroller(item);
+  // Scrolls so Maps requests more photos, until `count` stops growing.
+  async function loadMore({ count, isCancelled }) {
+    let idleRounds = 0;
+    while (idleRounds < 3 && !isCancelled()) {
+      const scroller = findScroller();
       if (!scroller) return;
       const before = count();
-      // Maps reacts to movement, and there is none if the list is already at the end.
-      scroller.scrollTop -= scroller.clientHeight;
-      await wait(200);
       scroller.scrollTop = scroller.scrollHeight;
-      for (let waited = 0; waited < 6000 && count() <= before && !isCancelled(); waited += 300) await wait(300);
-      failedAttempts = count() > before ? 0 : failedAttempts + 1;
-      // The response arrives before Maps adds the items to the list.
-      await wait(800);
+      await wait(1200);
+      idleRounds = count() > before ? 0 : idleRounds + 1;
     }
   }
 
@@ -51,12 +43,7 @@
     return `https://www.google.com/maps/@${lat},${lng},3a,75y,90t/data=!3m8!1e${view}!3m6!1s${encodeURIComponent(id)}!2e10!3e${kind}!6s${source}!7i${width}!8i${height}`;
   }
 
-  const lensUrl = ({ image }) => `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(`${image}=s1600`)}`;
-
-  const isShown = (selector) => document.querySelector(selector) !== null;
-
   globalThis.Mapsint = Object.assign(globalThis.Mapsint ?? {}, {
-    gallery: { isOpen: () => isShown(TILE), openInGallery, loadMore, photoUrl, lensUrl },
-    reviewList: { isOpen: () => isShown(REVIEW), loadMore: (options) => loadMore({ item: REVIEW, ...options }) },
+    gallery: { isOpen: () => document.querySelector(TILE) !== null, openInGallery, loadMore, photoUrl },
   });
 })();

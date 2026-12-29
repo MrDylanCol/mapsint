@@ -3,8 +3,7 @@
 // Dates are integers (YYYYMMDD) so they compare without time zone conversions.
 (() => {
   const IMAGE_HOST = /^https:\/\/lh\d\.googleusercontent\.com\//;
-  const MAPS_URL = 'https://www.google.com/maps/';
-  const META_PREFIX = `${MAPS_URL}photometa/`;
+  const META_PREFIX = 'https://www.google.com/maps/photometa/';
   const MEDIA_PANORAMA = 2;
   const MEDIA_VIDEO = 4;
   // Request options copied from the URL Maps uses for its own photo viewer.
@@ -52,52 +51,23 @@
     };
   }
 
-  function rpcPayloads(text, rpc) {
-    return text
-      .split('\n')
-      .filter((line) => line.includes(`"${rpc}"`))
-      .flatMap((line) => parseJson(line) ?? [])
-      .filter((message) => message?.[1] === rpc && typeof message[2] === 'string')
-      .map((message) => parseJson(message[2]));
-  }
-
-  const parseBody = (text) => parseJson(text.replace(/^\)\]\}'\s*/, ''));
-
-  const parseEntries = (entries, parse) => (Array.isArray(entries) ? entries.map(parse).filter(Boolean) : []);
-
   function parsePhotoList(text) {
-    return rpcPayloads(text, 'hspqX').flatMap((payload) => parseEntries(payload?.[0], parsePhoto));
-  }
-
-  // Maps shows "4 months ago", but the response has the exact time in microseconds.
-  const toMilliseconds = (value) => (Number.isInteger(value) && value > 0 ? Math.floor(value / 1000) : null);
-
-  function parseReview(entry) {
-    const review = entry?.[0];
-    const id = review?.[0];
-    if (typeof id !== 'string') return null;
-    const [, , posted, edited, person] = review[1] ?? [];
-    const rating = review[2]?.[0]?.[0];
-    const url = review[4]?.[3]?.[0];
-    return {
-      id,
-      posted: toMilliseconds(posted),
-      edited: toMilliseconds(edited),
-      rating: [1, 2, 3, 4, 5].includes(rating) ? rating : null,
-      text: review[2]?.[15]?.[0]?.[0] ?? '',
-      author: person?.[5]?.[0] ?? '',
-      url: typeof url === 'string' && url.startsWith(MAPS_URL) ? url : '',
-    };
-  }
-
-  // The older endpoint returns the same payload without the batch envelope.
-  function parseReviewList(text) {
-    const payloads = text.includes('"qv9Egd"') ? rpcPayloads(text, 'qv9Egd') : [parseBody(text)];
-    return payloads.flatMap((payload) => parseEntries(payload?.[2], parseReview));
+    const photos = [];
+    for (const line of text.split('\n')) {
+      if (!line.includes('"hspqX"')) continue;
+      const envelope = parseJson(line);
+      if (!Array.isArray(envelope)) continue;
+      for (const message of envelope) {
+        if (message?.[1] !== 'hspqX' || typeof message[2] !== 'string') continue;
+        const entries = parseJson(message[2])?.[0];
+        if (Array.isArray(entries)) photos.push(...entries.map(parsePhoto).filter(Boolean));
+      }
+    }
+    return photos;
   }
 
   function parsePhotoMeta(text) {
-    const photo = parseBody(text)?.[1]?.[0];
+    const photo = parseJson(text.replace(/^\)\]\}'\s*/, ''))?.[1]?.[0];
     const id = photo?.[1]?.[1];
     if (typeof id !== 'string') return null;
     return {
@@ -130,7 +100,6 @@
 
   globalThis.Mapsint = Object.assign(globalThis.Mapsint ?? {}, {
     parsePhotoList,
-    parseReviewList,
     parsePhotoMeta,
     parsePlaceId,
     buildMetaUrl,
